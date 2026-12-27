@@ -1,0 +1,5 @@
+data/
+metrics/
+.env
+config/people.toml
+__pycache__/

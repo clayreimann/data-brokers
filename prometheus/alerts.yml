@@ -1,0 +1,44 @@
+groups:
+  - name: databrokers
+    rules:
+      - alert: DataBrokersActionRequired
+        expr: databrokers_action_required{kind=~"setup|consent|credentials|mail_error"} > 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "data-brokers: {{ $labels.person }} is stopped on {{ $labels.kind }}"
+      - alert: DataBrokersWorkWaiting
+        expr: databrokers_action_required{kind=~"forms|replies|complaints|send_page"} > 0
+        for: 24h
+        labels:
+          severity: info
+        annotations:
+          summary: "data-brokers: {{ $labels.person }} has {{ $value }} {{ $labels.kind }} waiting"
+      - alert: DataBrokersNoSuccessfulRun
+        expr: time() - (databrokers_last_success_timestamp_seconds > 0) > 172800
+        labels:
+          severity: warning
+        annotations:
+          summary: "data-brokers: no successful run for {{ $labels.person }} in 48h"
+      - alert: DataBrokersNeverSucceeded
+        expr: databrokers_last_success_timestamp_seconds == 0
+        for: 48h
+        labels:
+          severity: warning
+        annotations:
+          summary: "data-brokers: {{ $labels.person }} has never had a successful run"
+      - alert: DataBrokersMetricsAbsent
+        expr: absent(databrokers_build_info)
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "data-brokers metrics are missing"
+      # A textfile outlives the process that wrote it, so presence alone proves nothing.
+      - alert: DataBrokersMetricsStale
+        expr: time() - node_textfile_mtime_seconds{file=~"(.*/)?databrokers\\.prom"} > 3600
+        labels:
+          severity: warning
+        annotations:
+          summary: "data-brokers has not written its metrics for over an hour"

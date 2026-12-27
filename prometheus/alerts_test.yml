@@ -1,0 +1,69 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'databrokers_build_info{engine_version="1"}'
+        values: '1x3100'
+      - series: 'databrokers_action_required{person="alice",kind="consent"}'
+        values: '1x3100'
+      - series: 'databrokers_action_required{person="alice",kind="forms"}'
+        values: '3x3100'
+      - series: 'databrokers_action_required{person="bob",kind="setup"}'
+        values: '0x3100'
+      - series: 'databrokers_last_success_timestamp_seconds{person="alice"}'
+        values: '1x3100'
+      - series: 'databrokers_last_success_timestamp_seconds{person="bob"}'
+        values: '0x3100'
+      - series: 'node_textfile_mtime_seconds{file="/textfile/databrokers.prom"}'
+        values: '0x3100'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: DataBrokersActionRequired
+        exp_alerts: []
+      - eval_time: 2h
+        alertname: DataBrokersActionRequired
+        exp_alerts:
+          - exp_labels: {severity: warning, person: alice, kind: consent}
+            exp_annotations: {summary: "data-brokers: alice is stopped on consent"}
+      - eval_time: 23h
+        alertname: DataBrokersWorkWaiting
+        exp_alerts: []
+      - eval_time: 25h
+        alertname: DataBrokersWorkWaiting
+        exp_alerts:
+          - exp_labels: {severity: info, person: alice, kind: forms}
+            exp_annotations: {summary: "data-brokers: alice has 3 forms waiting"}
+      - eval_time: 47h
+        alertname: DataBrokersNoSuccessfulRun
+        exp_alerts: []
+      - eval_time: 50h
+        alertname: DataBrokersNoSuccessfulRun
+        exp_alerts:
+          - exp_labels: {severity: warning, person: alice}
+            exp_annotations: {summary: "data-brokers: no successful run for alice in 48h"}
+      - eval_time: 50h
+        alertname: DataBrokersNeverSucceeded
+        exp_alerts:
+          - exp_labels: {severity: warning, person: bob}
+            exp_annotations: {summary: "data-brokers: bob has never had a successful run"}
+      - eval_time: 30m
+        alertname: DataBrokersMetricsStale
+        exp_alerts: []
+      - eval_time: 2h
+        alertname: DataBrokersMetricsStale
+        exp_alerts:
+          - exp_labels: {severity: warning, file: /textfile/databrokers.prom}
+            exp_annotations: {summary: "data-brokers has not written its metrics for over an hour"}
+      - eval_time: 2h
+        alertname: DataBrokersMetricsAbsent
+        exp_alerts: []
+  - interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: DataBrokersMetricsAbsent
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: "data-brokers metrics are missing"}

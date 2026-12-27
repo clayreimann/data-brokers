@@ -1,0 +1,11 @@
+# Copy to people.toml. No names or addresses here: each person enters those with "exec <name> setup".
+run_at = "09:17"
+
+[defaults]
+per_day = 25    # 20 to 500
+send = false
+inbox = false
+
+[people.alice]
+
+[people.bob]
